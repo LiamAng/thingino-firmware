@@ -12,6 +12,7 @@
     "white": 59
   },
   "motors": {
+    "interleave": true,
     "preview_control_mode": "continuous",
     "gpio_invert": false,
     "gpio_pan": "6 7 8 9",

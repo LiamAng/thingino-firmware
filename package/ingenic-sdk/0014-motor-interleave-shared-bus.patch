@@ -1,0 +1,61 @@
+--- a/3.10.14/misc/motor/motor.c
++++ b/3.10.14/misc/motor/motor.c
+@@ -143,6 +143,11 @@
+ module_param(invert_direction_polarity, int, S_IRUGO);
+ MODULE_PARM_DESC(invert_direction_polarity, "0: normal polarity, 1: invert motor_switch_gpio output");
+ 
++static int interleave;
++module_param(interleave, int, S_IRUGO | S_IWUSR);
++MODULE_PARM_DESC(interleave, "Alternate steps between axes on a shared phase bus");
++static unsigned int interleave_turn;
++
+ /*
+  * Motors motion parameters
+  *
+@@ -345,6 +350,25 @@
+ 	return;
+ }
+ 
++/* Release the shared phases first, so the newly selected motor never sees
++ * the other motor's pattern. */
++static void motor_step_shared(struct motor_device *mdev, int index)
++{
++	struct motor_platform_data *pdata = mdev->motors[index].pdata;
++	int idle = invert_gpio_dir & 0x1;
++
++	if (pdata->motor_st1_gpio != -1)
++		gpio_direction_output(pdata->motor_st1_gpio, idle);
++	if (pdata->motor_st2_gpio != -1)
++		gpio_direction_output(pdata->motor_st2_gpio, idle);
++	if (pdata->motor_st3_gpio != -1)
++		gpio_direction_output(pdata->motor_st3_gpio, idle);
++	if (pdata->motor_st4_gpio != -1)
++		gpio_direction_output(pdata->motor_st4_gpio, idle);
++
++	motor_move_step(mdev, index);
++}
++
+ static void move_to_min_pose_ops(struct motor_driver *motor)
+ {
+ 	if (motor->state == MOTOR_OPS_RESET) {
+@@ -453,6 +477,20 @@
+ 			motor_move_step(mdev, TILT_MOTOR);
+ 			cur->one.y++;
+ 		}
++	} else if (interleave && motor_switch_gpio != -1 &&
++		   cur->one.x < dst->one.x && motors[PAN_MOTOR].state != MOTOR_OPS_STOP &&
++		   cur->one.y < dst->one.y && motors[TILT_MOTOR].state != MOTOR_OPS_STOP) {
++		mdev->counter++;
++
++		if (interleave_turn++ & 1) {
++			motors[TILT_MOTOR].cur_steps += motors[TILT_MOTOR].move_dir;
++			cur->one.y++;
++			motor_step_shared(mdev, TILT_MOTOR);
++		} else {
++			motors[PAN_MOTOR].cur_steps += motors[PAN_MOTOR].move_dir;
++			cur->one.x++;
++			motor_step_shared(mdev, PAN_MOTOR);
++		}
+ 	} else {
+ 		mdev->counter++;
+ 

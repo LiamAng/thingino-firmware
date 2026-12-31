@@ -204,6 +204,9 @@ start() {
 
 			if echo "$gpio_switch" | grep -qE '^[0-9]+$'; then
 				modprobe_args="$modprobe_args motor_switch_gpio=$gpio_switch"
+				if [ "true" = "$(jct $MOTORS_CONFIG get motors.interleave)" ]; then
+					modprobe_args="$modprobe_args interleave=1"
+				fi
 			fi
 
 			if [ "true" = "$gpio_invert" ]; then

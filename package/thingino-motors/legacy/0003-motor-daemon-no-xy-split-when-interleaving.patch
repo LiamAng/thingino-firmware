@@ -1,0 +1,23 @@
+--- a/src/motor-daemon.c
++++ b/src/motor-daemon.c
+@@ -676,7 +676,20 @@
+   return speed;
+ }
+ 
++static bool driver_interleaves_axes(void) {
++  FILE *f = fopen("/sys/module/motor/parameters/interleave", "r");
++  if (!f)
++    return false;
++  int c = fgetc(f);
++  fclose(f);
++  return c == '1';
++}
++
+ static bool uses_shared_motor_data_channel(void) {
++  // The driver can drive both axes at once, so don't split XY moves.
++  if (driver_interleaves_axes())
++    return false;
++
+   // Cameras with a switch GPIO typically multiplex one pulse channel
+   // between pan and tilt, so combined XY pulses must be serialized.
+   if (g_cfg.hw.gpio_switch >= 0)
