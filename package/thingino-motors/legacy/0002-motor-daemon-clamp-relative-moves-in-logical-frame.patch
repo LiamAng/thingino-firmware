@@ -1,0 +1,11 @@
+--- a/src/motor-daemon.c
++++ b/src/motor-daemon.c
+@@ -1724,7 +1724,7 @@
+         syslog(LOG_DEBUG, "request type is %c", request_message.type);
+         switch (request_message.type) {
+         case 'g': // relative movement
+-          motor_status_get(&motor_message);
++          motor_status_get_logical(&motor_message);
+           {
+             int rel_x = request_message.x;
+             int rel_y = request_message.y;
