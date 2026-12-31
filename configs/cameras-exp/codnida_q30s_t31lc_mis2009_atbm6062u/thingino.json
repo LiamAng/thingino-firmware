@@ -1,0 +1,28 @@
+{
+  "gpio": {
+    "button_reset": {
+      "pin": 62,
+      "active_low": true
+    },
+    "ir850": 10,
+    "ircut": "53 52",
+    "speaker": 63,
+    "usb_en": 16,
+    "wlan": "16O",
+    "white": 59
+  },
+  "motors": {
+    "gpio_invert": false,
+    "gpio_pan": "6 7 8 9",
+    "gpio_switch": 17,
+    "gpio_tilt": "6 7 8 9",
+    "homing": false,
+    "invert_x": false,
+    "invert_y": true,
+    "is_spi": false,
+    "speed_pan": 900,
+    "speed_tilt": 900,
+    "steps_pan": 4100,
+    "steps_tilt": 1200
+  }
+}
