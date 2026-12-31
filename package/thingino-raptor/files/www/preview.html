@@ -110,6 +110,7 @@
     const talkButton = document.getElementById("webrtc-talk");
     const streamSelect = document.getElementById("webrtc-stream");
     const status = document.getElementById("webrtc-status");
+    let playbackBlocked = false;
 
     if (!video || !connectButton || !muteButton || !talkButton || !streamSelect || !status) {
       return;
@@ -164,9 +165,11 @@
     }
 
     function setConnectedUi(connected) {
-      connectButton.innerHTML = connected
-        ? '<i class="bi bi-stop-circle"></i> Disconnect'
-        : '<i class="bi bi-play-circle"></i> Connect';
+      connectButton.innerHTML = !connected
+        ? '<i class="bi bi-play-circle"></i> Connect'
+        : playbackBlocked
+          ? '<i class="bi bi-play-circle"></i> Resume'
+          : '<i class="bi bi-stop-circle"></i> Disconnect';
       muteButton.style.display = connected ? "" : "none";
       talkButton.style.display = connected ? "" : "none";
       streamSelect.disabled = connected;
@@ -226,6 +229,7 @@
         pc = null;
       }
       video.srcObject = null;
+      playbackBlocked = false;
       video.muted = true;
       setSoundButton(false);
       setConnectingUi(false);
@@ -316,7 +320,11 @@
           }
           video.srcObject.addTrack(event.track);
           setStatus(`Receiving ${event.track.kind} track`);
-          video.play().catch(() => {});
+          video.play().catch(() => {
+            if (!video.paused) return;
+            playbackBlocked = true;
+            if (!isConnecting) setConnectedUi(true);
+          });
         };
 
         pc.onicecandidate = (event) => {
@@ -484,11 +492,19 @@
     });
 
     connectButton.addEventListener("click", () => {
-      if (pc) {
+      if (playbackBlocked) {
+        video.play().catch(() => {});
+      } else if (pc) {
         stopWebrtc();
       } else {
         startWebrtc();
       }
+    });
+
+    video.addEventListener("playing", () => {
+      if (!playbackBlocked) return;
+      playbackBlocked = false;
+      if (pc && !isConnecting) setConnectedUi(true);
     });
 
     muteButton.addEventListener("click", () => {
